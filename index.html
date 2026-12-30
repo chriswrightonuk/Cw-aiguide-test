@@ -802,9 +802,7 @@ To turn on live AI answers on your own hosted link, tap "Save to Phone" in the t
       let reply = '';
       if (apiKey) {
         try {
-          const historyText = state.conversation.map(m => `${m.role === 'user' ? 'User' : 'Assistant'}: ${m.text}`).join('
-
-');
+          const historyText = state.conversation.map(m => `${m.role === 'user' ? 'User' : 'Assistant'}: ${m.text}`).join('\n\n');
           const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
