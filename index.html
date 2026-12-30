@@ -187,6 +187,10 @@
           </div>
         </div>
 
+        <div id="prompt-starters" class="hidden mb-3">
+          <div class="text-[11px] font-bold uppercase tracking-wider text-cocoa/70 mb-1.5">Quick starters (tap to fill):</div>
+          <div id="prompt-starters-list" class="flex flex-wrap gap-2"></div>
+        </div>
         <div id="prompt-attachments" class="flex flex-wrap gap-2 mb-2 hidden"></div>
         <div class="border border-borderwarm rounded-2xl bg-ivory/60 focus-within:border-gold focus-within:ring-2 focus-within:ring-gold/20 transition overflow-hidden">
           <textarea id="prompt-input" rows="4" class="w-full bg-transparent p-4 text-base text-espresso placeholder-cocoa/60 focus:outline-none resize-none"></textarea>
@@ -468,6 +472,113 @@
     const IMAGE_CHIPS = ['Watercolour', 'Vintage poster', 'Classic & warm', 'Playful cartoon'];
     const SONG_CHIPS = ['Upbeat pop', 'Gentle acoustic', 'Big band swing', '60s soul'];
 
+    // Items that carry a "Premium" badge (higher API/media cost or deep automation)
+    const PREMIUM_ITEMS = new Set([
+      'Create a song',
+      'Make art',
+      'Design photo albums',
+      'Create birthday cards',
+      'Produce videos',
+      'Draw 3D models',
+      'Incorporate emails into your calendar',
+      'Create spreadsheets to manage household tasks',
+      'Track household budgets and bills'
+    ]);
+
+    // Contextual sub-options / quick prompt starters shown inside Level 3 prompt view
+    const TASK_GUIDANCE = {
+      'Manage your email': {
+        helper: 'Pick a quick option below or tell me what you need help sorting in your inbox.',
+        placeholder: 'Type here or press Speak (e.g. How do I auto-label bills in Gmail?)...',
+        starters: [
+          'Show me how to sort emails into categories',
+          'Sort my pasted email into Info Only vs. Action',
+          'Write a polite reply to say I will get back to them'
+        ]
+      },
+      'Incorporate emails into your calendar': {
+        helper: 'Paste an email below and I will extract the key actions and dates so you can turn them into a calendar reminder.',
+        placeholder: 'Type here, press Speak, or paste the email text you want dates and actions pulled from...',
+        starters: [
+          'Extract dates and actions from an email',
+          'Create a calendar reminder from a booking confirmation',
+          'Turn a school or appointment email into reminders'
+        ]
+      },
+      'Create spreadsheets to manage household tasks': {
+        helper: 'Tell me the jobs around the house and I will build a ready-to-download spreadsheet (.csv).',
+        placeholder: 'Type here or press the Speak button to give me the household tasks you would like to manage — including scheduling and who owns each task...',
+        starters: [
+          'Weekly cleaning & chores rota with owners',
+          'Garden & DIY jobs tracker with target dates',
+          'Car & home maintenance schedule'
+        ]
+      },
+      'Track household budgets and bills': {
+        helper: 'Pick a tracker below or list your regular bills and income to build a spreadsheet (.csv).',
+        placeholder: 'Type here or press Speak (e.g. Track my mortgage, council tax, energy, broadband and food)...',
+        starters: [
+          'Monthly bills tracker',
+          'Weekly food budget',
+          'Subscription audit'
+        ]
+      },
+      'Organise important documents and warranties': {
+        helper: 'Keep it simple—list the items or folders you want to sort and I will give you a clear filing system.',
+        placeholder: 'Type here or press Speak (e.g. Warranties for appliances, car MOT, home insurance, receipts)...',
+        starters: [
+          'Simple folder structure for home paperwork',
+          'Appliance warranty tracker spreadsheet',
+          'What paperwork should I keep vs. shred?'
+        ]
+      },
+      'Create social media posts': {
+        helper: 'Choose Free (text caption ready to copy/paste) or Premium (image + caption concept).',
+        placeholder: 'Type here or press Speak (e.g. Christmas update for Instagram with a family photo)...',
+        starters: [
+          'Write text for a social media post (Free)',
+          'Create social media image with text (Premium)',
+          'Write 3 short caption options with hashtags'
+        ]
+      },
+      'Holidays': {
+        helper: 'Share where you are thinking of going, rough dates, budget, and who is travelling.',
+        placeholder: 'Type here or press Speak (e.g. 5-day autumn break in Cornwall for two, relaxed pace, £800 budget)...',
+        starters: [
+          'Day-by-day itinerary with rough costs',
+          'Packing checklist for the weather',
+          'Compare two holiday destinations'
+        ]
+      },
+      'Learn step-by-step (phones, tablets, TVs)': {
+        helper: 'Tell me what device you have and what you are trying to do—no jargon, one step at a time.',
+        placeholder: 'Type here or press Speak (e.g. iPhone — how do I send a photo on WhatsApp?)...',
+        starters: [
+          'Make text bigger on my phone',
+          'Send a photo via WhatsApp or text',
+          'Connect my TV or speaker via Bluetooth'
+        ]
+      },
+      'Fix tech glitches (e.g., Wi-Fi issues)': {
+        helper: 'Tell me the device and what is going wrong so we can troubleshoot step by step.',
+        placeholder: 'Type here or press Speak (e.g. My Wi-Fi keeps dropping out on my laptop upstairs)...',
+        starters: [
+          'Wi-Fi keeps dropping out',
+          'Phone or laptop is running slow',
+          'Printer will not connect'
+        ]
+      },
+      'Get car help & find local specialist garages': {
+        helper: 'Share your car make/model, year, and the warning light or symptom so I can help you diagnose what to ask a garage.',
+        placeholder: 'Type here or press Speak (e.g. 2019 Ford Focus, amber engine warning light came on today)...',
+        starters: [
+          'Explain a dashboard warning light',
+          'Questions to ask a garage before agreeing to a quote',
+          'How to prepare my car for its MOT'
+        ]
+      }
+    };
+
     // --- STATE ---
     let state = {
       view: 'home',
@@ -536,12 +647,16 @@
       state.cat = cat;
       document.getElementById('cat-view-title').textContent = cat.title;
       const grid = document.getElementById('cat-options-grid');
-      const tiles = cat.items.map(item => `
+      const tiles = cat.items.map(item => {
+        const isPrem = PREMIUM_ITEMS.has(item);
+        const badge = isPrem ? `<span class="ml-2 inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-gold/15 text-gold border border-gold/30 shrink-0">Premium</span>` : '';
+        return `
         <button onclick="openPrompt('${cat.id}', ${JSON.stringify(item).replace(/"/g, '&quot;')})" class="text-left p-4 rounded-xl bg-white border border-borderwarm hover:border-gold hover:shadow-sm transition font-medium text-espresso flex items-center justify-between gap-2">
-          <span>${item}</span>
+          <span class="flex items-center flex-wrap gap-y-1"><span>${item}</span>${badge}</span>
           <span class="text-gold shrink-0">→</span>
         </button>
-      `).join('');
+      `;
+      }).join('');
       const wildcard = `
         <button onclick="openPrompt('${cat.id}', 'Something else?')" class="text-left p-4 rounded-xl bg-ivory border-2 border-dashed border-gold/70 hover:bg-cream transition font-semibold text-espresso flex items-center justify-between gap-2">
           <span>Something else?</span>
@@ -569,7 +684,8 @@
       state.attachments.prompt = [];
       renderAttachments('prompt');
 
-      document.getElementById('prompt-eyebrow').textContent = cat.title;
+      const isPrem = PREMIUM_ITEMS.has(itemLabel);
+      document.getElementById('prompt-eyebrow').innerHTML = cat.title + (isPrem ? ' &bull; <span class="text-gold">Premium Feature (Free for Testers)</span>' : '');
       document.getElementById('prompt-title').textContent = itemLabel;
       const input = document.getElementById('prompt-input');
       input.value = '';
@@ -586,9 +702,25 @@
       } else if (state.taskType === 'song') {
         document.getElementById('prompt-helper').textContent = 'Tell me who the song is for and a few fun details to include.';
         input.placeholder = 'Type here or press Speak (e.g. A 60th birthday song for my brother)...';
+      } else if (TASK_GUIDANCE[itemLabel]) {
+        document.getElementById('prompt-helper').textContent = TASK_GUIDANCE[itemLabel].helper;
+        input.placeholder = TASK_GUIDANCE[itemLabel].placeholder;
       } else {
         document.getElementById('prompt-helper').textContent = 'Share a few details below and I will sort it out for you.';
         input.placeholder = 'Type here or press the Speak button below to give me your request...';
+      }
+
+      const startersWrap = document.getElementById('prompt-starters');
+      const startersList = document.getElementById('prompt-starters-list');
+      const g = TASK_GUIDANCE[itemLabel];
+      if (g && g.starters && g.starters.length) {
+        startersWrap.classList.remove('hidden');
+        startersList.innerHTML = g.starters.map(s =>
+          `<button type="button" onclick="applyStarter(${JSON.stringify(s).replace(/"/g, '&quot;')})" class="text-left px-3 py-1.5 rounded-full border border-borderwarm bg-ivory hover:bg-cream hover:border-gold text-xs font-medium text-espresso transition">${s}</button>`
+        ).join('');
+      } else {
+        startersWrap.classList.add('hidden');
+        startersList.innerHTML = '';
       }
 
       document.getElementById('reminder-fields').classList.toggle('hidden', state.taskType !== 'reminder');
@@ -598,6 +730,12 @@
       renderChips(chips);
 
       showView('view-prompt', true);
+    }
+
+    function applyStarter(text) {
+      const inp = document.getElementById('prompt-input');
+      inp.value = text;
+      inp.focus();
     }
 
     function renderChips(chips) {
