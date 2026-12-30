@@ -87,11 +87,11 @@
             <path d="M6.5 24.2C11.5 25.8 28.5 25.8 33.5 23.5" stroke="#B88B2E" stroke-width="2" stroke-linecap="round"/>
           </svg>
         </span>
-        <span class="font-display font-bold text-xl tracking-tight text-espresso">Wise Guide <span class="text-gold">AI</span></span>
+        <span class="font-display font-bold text-lg sm:text-xl tracking-tight text-espresso whitespace-nowrap">Wise Guide <span class="text-gold">AI</span></span>
       </button>
 
       <div class="flex items-center gap-2">
-        <button onclick="openModal('save-modal')" class="px-3.5 py-2 rounded-full border border-espresso/20 bg-white hover:bg-cream text-espresso text-xs sm:text-sm font-semibold transition flex items-center gap-1.5">
+        <button onclick="openModal('save-modal')" class="px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-full border border-espresso/20 bg-white hover:bg-cream text-espresso text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 whitespace-nowrap shrink-0">
           <svg class="w-4 h-4 text-gold" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v12m0 0l-4-4m4 4l4-4M4 20h16"/></svg>
           <span>Save to Phone</span>
         </button>
@@ -722,8 +722,7 @@
         `SUMMARY:${text}`,
         `DTSTART:${dateStr.replace(/-/g, '')}T${timeStr.replace(/:/g, '')}00`,
         'END:VEVENT', 'END:VCALENDAR'
-      ].join('
-');
+      ].join('\r\n');
       const blob = new Blob([ics], { type: 'text/calendar' });
       const url = URL.createObjectURL(blob);
       document.getElementById('result-actions').innerHTML = `
