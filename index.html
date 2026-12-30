@@ -554,6 +554,7 @@
 
     function detectTaskType(item) {
       const lower = (item || '').toLowerCase();
+      if (lower.includes('spreadsheet') || lower.includes('budget') || lower.includes('track household')) return 'spreadsheet';
       if (lower.includes('song')) return 'song';
       if (lower.includes('art') || lower.includes('birthday card') || lower.includes('photo album') || lower.includes('3d model')) return 'image';
       if (lower.includes('reminder')) return 'reminder';
@@ -667,14 +668,22 @@
       }
       const rec = new SpeechRec();
       rec.lang = 'en-GB';
+      rec.continuous = false;
       rec.interimResults = false;
+      rec.maxAlternatives = 1;
+      let handledResult = false;
       rec.onstart = () => btn.classList.add('listening');
       rec.onend = () => { btn.classList.remove('listening'); activeRecognition = null; };
       rec.onerror = () => { btn.classList.remove('listening'); activeRecognition = null; };
       rec.onresult = (e) => {
-        const transcript = e.results[0][0].transcript;
+        if (handledResult) return;
+        const last = e.results[e.results.length - 1];
+        if (!last || !last.isFinal) return;
+        handledResult = true;
+        const transcript = last[0].transcript.trim();
         const inp = document.getElementById(inputId);
-        inp.value = inp.value ? (inp.value + ' ' + transcript) : transcript;
+        inp.value = inp.value ? (inp.value.trim() + ' ' + transcript) : transcript;
+        try { rec.stop(); } catch (_) {}
       };
       activeRecognition = rec;
       rec.start();
@@ -761,7 +770,15 @@
       document.getElementById('result-actions').innerHTML = '';
 
       const apiKey = localStorage.getItem('wg_gemini_key') || '';
-      const sysPrompt = `You are Wise Guide AI, a warm, plain-English, jargon-free assistant helping older and less experienced users get the best out of AI. Category: ${state.cat.title}. Task: ${state.item}. Requested style/type: ${state.selectedChip}. Keep answers clear, practical, and friendly.`;
+      let extraRule = '';
+      if (state.taskType === 'spreadsheet') {
+        extraRule = ' IMPORTANT: The user wants a downloadable spreadsheet. Output a clean, ready-to-use CSV table inside a ```csv ... ``` code block with realistic headers and example rows, plus one short sentence explaining what you built. NEVER say you are a text assistant or cannot create spreadsheets.';
+      } else if ((state.item || '').toLowerCase().includes('email')) {
+        extraRule = ' IMPORTANT: A standalone web app cannot directly connect to their live Gmail inbox without Google Workspace permissions. Be honest in one brief sentence, then immediately give them either a ready-to-use email reply/filter rule or exact step-by-step instructions to set up automatic labeling in Gmail.';
+      } else {
+        extraRule = ' IMPORTANT: Always give the COMPLETE answer right away in this reply—if you offer 3 options, actually write out all 3 options in full. Never say "here are 3 options" without listing them.';
+      }
+      const sysPrompt = `You are Wise Guide AI, a warm, plain-English, jargon-free assistant helping older and less experienced users get the best out of AI. Category: ${state.cat.title}. Task: ${state.item}. Requested style/type: ${state.selectedChip}. Keep answers clear, practical, and friendly.${extraRule}`;
 
       let replyText = '';
       if (apiKey) {
@@ -800,6 +817,15 @@ Once saved, you'll get full live answers right here inside the app.`;
       document.getElementById('result-eyebrow').textContent = state.cat.title;
       document.getElementById('result-title').textContent = state.item;
       document.getElementById('result-body').textContent = replyText;
+
+      const csvMatch = replyText.match(/```csv\s*([\s\S]*?)```/i);
+      if (csvMatch && csvMatch[1]) {
+        const csvBlob = new Blob([csvMatch[1].trim()], { type: 'text/csv;charset=utf-8;' });
+        const csvUrl = URL.createObjectURL(csvBlob);
+        document.getElementById('result-actions').innerHTML += `
+          <a href="${csvUrl}" download="wise-guide-spreadsheet.csv" class="px-4 py-2 rounded-full bg-gold hover:bg-gold-light text-white text-xs font-semibold transition">Download Spreadsheet (.csv for Excel/Sheets)</a>
+        `;
+      }
       document.getElementById('learned-tip').textContent = `Giving AI a little context—like choosing "${state.selectedChip}"—helps it match the exact tone and length you want on the very first try.`;
 
       document.getElementById('result-loading').classList.add('hidden');
@@ -818,31 +844,38 @@ Once saved, you'll get full live answers right here inside the app.`;
       inp.value = '';
       const thread = document.getElementById('followup-thread');
       thread.innerHTML += `<div class="bg-cream border border-borderwarm rounded-xl p-3.5 text-sm text-espresso"><strong>You:</strong> ${text}</div>`;
+      const pendingId = 'pending-' + Date.now();
+      thread.innerHTML += `<div id="${pendingId}" class="bg-white border border-borderwarm rounded-xl p-4 text-sm text-cocoa italic">Thinking...</div>`;
 
       const apiKey = localStorage.getItem('wg_gemini_key') || '';
       let reply = '';
       if (apiKey) {
         try {
-          const historyText = state.conversation.map(m => `${m.role === 'user' ? 'User' : 'Assistant'}: ${m.text}`).join('\n\n');
+          const contents = state.conversation.map(m => ({
+            role: m.role === 'user' ? 'user' : 'model',
+            parts: [{ text: m.text }]
+          }));
+          contents.push({ role: 'user', parts: [{ text }] });
           const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${apiKey}`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: `${historyText}
-
-User follow-up: ${text}` }] }] })
+            body: JSON.stringify({ contents })
           });
           const data = await res.json();
           reply = data?.candidates?.[0]?.content?.parts?.[0]?.text || ('API Error: ' + (data?.error?.message || 'No response received.'));
         } catch (err) {
-          reply = 'Could not reach Gemini right now.';
+          reply = 'Could not reach Gemini right now. Check your connection and try again.';
         }
       } else {
         reply = `Got it ("${text}"). Add a free Gemini API key in "Save to Phone" to enable live multi-turn follow-ups.`;
       }
       state.conversation.push({ role: 'user', text });
       state.conversation.push({ role: 'model', text: reply });
-      thread.innerHTML += `<div class="bg-white border border-borderwarm rounded-xl p-4 text-sm text-espresso whitespace-pre-wrap"><strong>Wise Guide AI:</strong>
-${reply}</div>`;
+      const pendingEl = document.getElementById(pendingId);
+      if (pendingEl) {
+        pendingEl.className = 'bg-white border border-borderwarm rounded-xl p-4 text-sm text-espresso whitespace-pre-wrap';
+        pendingEl.innerHTML = '<strong>Wise Guide AI:</strong>\n' + reply;
+      }
     }
 
     // Init
