@@ -774,13 +774,13 @@ User request: ${userText}` }];
               parts.push({ inlineData: { mimeType: a.type, data: a.data.split(',')[1] } });
             }
           });
-          const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`, {
+          const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${apiKey}`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ contents: [{ role: 'user', parts }] })
           });
           const data = await res.json();
-          replyText = data?.candidates?.[0]?.content?.parts?.[0]?.text || 'Sorry, I could not generate a reply just now.';
+          replyText = data?.candidates?.[0]?.content?.parts?.[0]?.text || ('API Error: ' + (data?.error?.message || 'No reply returned.'));
         } catch (err) {
           replyText = 'Could not reach Gemini. Please check your internet connection or API key in Save to Phone.';
         }
@@ -824,7 +824,7 @@ Once saved, you'll get full live answers right here inside the app.`;
       if (apiKey) {
         try {
           const historyText = state.conversation.map(m => `${m.role === 'user' ? 'User' : 'Assistant'}: ${m.text}`).join('\n\n');
-          const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`, {
+          const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${apiKey}`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: `${historyText}
@@ -832,7 +832,7 @@ Once saved, you'll get full live answers right here inside the app.`;
 User follow-up: ${text}` }] }] })
           });
           const data = await res.json();
-          reply = data?.candidates?.[0]?.content?.parts?.[0]?.text || 'No response received.';
+          reply = data?.candidates?.[0]?.content?.parts?.[0]?.text || ('API Error: ' + (data?.error?.message || 'No response received.'));
         } catch (err) {
           reply = 'Could not reach Gemini right now.';
         }
