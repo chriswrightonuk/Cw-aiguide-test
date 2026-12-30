@@ -78,9 +78,9 @@
   <header class="sticky top-0 z-40 bg-ivory/95 backdrop-blur border-b border-borderwarm">
     <div class="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
       <button onclick="goHome()" class="flex items-center gap-2.5 text-left focus:outline-none">
-        <span id="header-logo" class="w-9 h-9 rounded-xl bg-espresso flex items-center justify-center shrink-0">
+        <span id="header-logo" class="w-11 h-11 rounded-xl bg-espresso flex items-center justify-center shrink-0 shadow-sm">
           <!-- Wise Guy silhouette: tilted fedora, shadowed profile/face, and crisp collar -->
-          <svg viewBox="0 0 44 44" class="w-8 h-8" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <svg viewBox="0 0 44 44" class="w-9 h-9" fill="none" xmlns="http://www.w3.org/2000/svg">
             <!-- Tilted Fedora Brim & Crown -->
             <path d="M6.5 19.5C12.5 16.5 28 14.5 37.5 16.5C38.5 16.8 38.2 18.2 37 18.5C29 20.2 14.5 22 7.5 21.2C6.2 21 5.6 20 6.5 19.5Z" fill="#FAF7F0"/>
             <path d="M13.5 18.2L15.8 9.8C16.2 8.2 17.8 7.5 19.5 7.9L22.2 8.6L25.5 7.5C27 7 28.6 7.9 29.1 9.5L31.4 16.4" fill="#FAF7F0"/>
@@ -95,7 +95,7 @@
             <path d="M18.2 32.5L22 36.8L25.8 32.5" stroke="#B88B2E" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
           </svg>
         </span>
-        <span class="font-display font-bold text-lg sm:text-xl tracking-tight text-espresso whitespace-nowrap">Wise Guide <span class="text-gold">AI</span></span>
+        <span class="font-display font-bold text-xl sm:text-2xl tracking-tight text-espresso whitespace-nowrap">Wise Guide <span class="text-gold">AI</span></span>
       </button>
 
       <div class="flex items-center gap-2">
@@ -475,14 +475,9 @@
     // Items that carry a "Premium" badge (higher API/media cost or deep automation)
     const PREMIUM_ITEMS = new Set([
       'Create a song',
-      'Make art',
       'Design photo albums',
-      'Create birthday cards',
       'Produce videos',
-      'Draw 3D models',
-      'Incorporate emails into your calendar',
-      'Create spreadsheets to manage household tasks',
-      'Track household budgets and bills'
+      'Draw 3D models'
     ]);
 
     // Contextual sub-options / quick prompt starters shown inside Level 3 prompt view
@@ -594,8 +589,17 @@
     function renderCategories() {
       const grid = document.getElementById('categories-grid');
       grid.innerHTML = CATEGORIES.map(cat => `
-        <div class="bg-white border border-borderwarm rounded-2xl p-5 sm:p-6 shadow-sm hover:border-gold/70 hover:shadow-md transition flex flex-col">
-          <div class="flex items-center gap-3 mb-3">
+        <div class="relative bg-white border border-borderwarm rounded-2xl p-5 sm:p-6 shadow-sm hover:border-gold/70 hover:shadow-md transition flex flex-col">
+          <span title="Wise Guide AI" class="absolute top-4 right-4 w-7 h-7 rounded-lg bg-espresso/90 flex items-center justify-center opacity-85 shadow-sm">
+            <svg viewBox="0 0 44 44" class="w-5 h-5" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M6.5 19.5C12.5 16.5 28 14.5 37.5 16.5C38.5 16.8 38.2 18.2 37 18.5C29 20.2 14.5 22 7.5 21.2C6.2 21 5.6 20 6.5 19.5Z" fill="#FAF7F0"/>
+              <path d="M13.5 18.2L15.8 9.8C16.2 8.2 17.8 7.5 19.5 7.9L22.2 8.6L25.5 7.5C27 7 28.6 7.9 29.1 9.5L31.4 16.4" fill="#FAF7F0"/>
+              <path d="M14.2 16.2C19 14.8 25.8 14.1 30.8 14.6" stroke="#B88B2E" stroke-width="2.6" stroke-linecap="round"/>
+              <path d="M15.5 21C15.5 26 17.5 30.5 21.8 32C25.5 33.2 28.8 31.2 30.2 27.5C31 25.2 31.2 22.8 30.8 20.2" fill="#FAF7F0" fill-opacity="0.95"/>
+              <path d="M18.2 32.5L22 36.8L25.8 32.5" stroke="#B88B2E" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </span>
+          <div class="flex items-center gap-3 mb-3 pr-9">
             <div class="w-10 h-10 rounded-xl bg-cream text-gold flex items-center justify-center shrink-0">
               <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="${cat.icon}"/></svg>
             </div>
@@ -929,13 +933,48 @@ User request: ${userText}` }];
               parts.push({ inlineData: { mimeType: a.type, data: a.data.split(',')[1] } });
             }
           });
-          const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${apiKey}`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ contents: [{ role: 'user', parts }] })
-          });
-          const data = await res.json();
-          replyText = data?.candidates?.[0]?.content?.parts?.[0]?.text || ('API Error: ' + (data?.error?.message || 'No reply returned.'));
+          // Route image requests (Make art, birthday cards, etc.) to Nano Banana 2.1
+          if (state.taskType === 'image') {
+            try {
+              const imgRes = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-nano-banana-2.1:generateContent?key=${apiKey}`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                  contents: [{ role: 'user', parts: [{ text: `Create a high quality ${state.selectedChip} image: ${userText}` }] }],
+                  generationConfig: { responseModalities: ['TEXT', 'IMAGE'] }
+                })
+              });
+              const imgData = await imgRes.json();
+              const imgParts = imgData?.candidates?.[0]?.content?.parts || [];
+              const inlineImg = imgParts.find(p => p.inlineData && p.inlineData.data);
+              const textPart = imgParts.find(p => p.text);
+              if (inlineImg) {
+                const mime = inlineImg.inlineData.mimeType || 'image/png';
+                const dataUrl = `data:${mime};base64,${inlineImg.inlineData.data}`;
+                const mediaEl = document.getElementById('result-media');
+                mediaEl.classList.remove('hidden');
+                mediaEl.innerHTML = `<img src="${dataUrl}" alt="${userText}" class="w-full rounded-xl border border-borderwarm shadow-sm mb-2" />`;
+                document.getElementById('result-actions').innerHTML += `<a href="${dataUrl}" download="wise-guide-art.png" class="px-4 py-2 rounded-full bg-gold hover:bg-gold-light text-white text-xs font-semibold transition">Download Image (.png)</a>`;
+                replyText = textPart ? textPart.text : 'Here is your image! Tap the button below to save it.';
+              } else {
+                const errMsg = imgData?.error?.message || 'Image model requires a paid Gemini API key tier.';
+                replyText = `Could not generate the image directly with this API key (${errMsg}).\n\nIn the meantime, here is a ready-to-paste image prompt you can drop into Gemini (gemini.google.com → Images):\n\n"Create a ${state.selectedChip} image of: ${userText}"`;
+              }
+            } catch (imgErr) {
+              replyText = `Could not reach Nano Banana image model right now. Here is a ready-to-paste prompt for Gemini Images:\n\n"Create a ${state.selectedChip} image of: ${userText}"`;
+            }
+          } else {
+            const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${apiKey}`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                contents: [{ role: 'user', parts }],
+                generationConfig: { maxOutputTokens: 4096 }
+              })
+            });
+            const data = await res.json();
+            replyText = data?.candidates?.[0]?.content?.parts?.[0]?.text || ('API Error: ' + (data?.error?.message || 'No reply returned.'));
+          }
         } catch (err) {
           replyText = 'Could not reach Gemini. Please check your internet connection or API key in Save to Phone.';
         }
@@ -956,12 +995,35 @@ Once saved, you'll get full live answers right here inside the app.`;
       document.getElementById('result-title').textContent = state.item;
       document.getElementById('result-body').textContent = replyText;
 
+      // Auto-extract spreadsheet from ```csv block OR Markdown table (| col | col |)
+      let csvText = '';
       const csvMatch = replyText.match(/```csv\s*([\s\S]*?)```/i);
       if (csvMatch && csvMatch[1]) {
-        const csvBlob = new Blob([csvMatch[1].trim()], { type: 'text/csv;charset=utf-8;' });
+        csvText = csvMatch[1].trim();
+      } else {
+        const lines = replyText.split('\n').filter(l => l.trim().startsWith('|') && l.trim().endsWith('|'));
+        const dataLines = lines.filter(l => !/^[\s|:-]+$/.test(l));
+        if (dataLines.length >= 2) {
+          csvText = dataLines.map(l =>
+            l.trim().slice(1, -1).split('|').map(cell => '"' + cell.trim().replace(/"/g, '""') + '"').join(',')
+          ).join('\n');
+        }
+      }
+      if (csvText) {
+        const csvBlob = new Blob([csvText], { type: 'text/csv;charset=utf-8;' });
         const csvUrl = URL.createObjectURL(csvBlob);
         document.getElementById('result-actions').innerHTML += `
           <a href="${csvUrl}" download="wise-guide-spreadsheet.csv" class="px-4 py-2 rounded-full bg-gold hover:bg-gold-light text-white text-xs font-semibold transition">Download Spreadsheet (.csv for Excel/Sheets)</a>
+        `;
+      }
+
+      // Copy & Download Document buttons for writing/admin/plan deliverables
+      if (replyText && state.taskType !== 'image' && apiKey) {
+        const docBlob = new Blob([replyText], { type: 'text/plain;charset=utf-8;' });
+        const docUrl = URL.createObjectURL(docBlob);
+        document.getElementById('result-actions').innerHTML += `
+          <button type="button" onclick="navigator.clipboard.writeText(document.getElementById('result-body').textContent); this.textContent='Copied!'; setTimeout(()=>this.textContent='Copy Text',1800);" class="px-4 py-2 rounded-full border border-borderwarm bg-ivory hover:bg-cream text-espresso text-xs font-semibold transition">Copy Text</button>
+          <a href="${docUrl}" download="wise-guide-document.txt" class="px-4 py-2 rounded-full bg-espresso hover:bg-cocoa text-ivory text-xs font-semibold transition">Download Document (.txt)</a>
         `;
       }
       document.getElementById('learned-tip').textContent = `Giving AI a little context—like choosing "${state.selectedChip}"—helps it match the exact tone and length you want on the very first try.`;
@@ -997,7 +1059,7 @@ Once saved, you'll get full live answers right here inside the app.`;
           const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${apiKey}`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ contents })
+            body: JSON.stringify({ contents, generationConfig: { maxOutputTokens: 4096 } })
           });
           const data = await res.json();
           reply = data?.candidates?.[0]?.content?.parts?.[0]?.text || ('API Error: ' + (data?.error?.message || 'No response received.'));
