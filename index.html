@@ -79,12 +79,20 @@
     <div class="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
       <button onclick="goHome()" class="flex items-center gap-2.5 text-left focus:outline-none">
         <span id="header-logo" class="w-9 h-9 rounded-xl bg-espresso flex items-center justify-center shrink-0">
-          <!-- Simplified three-quarter tipping-hat silhouette -->
-          <svg viewBox="0 0 40 40" class="w-7 h-7" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <path d="M9 24.5C9 21.5 14 19 20 19C26 19 31 21.5 31 24.5C31 26.8 25.5 28.5 20 28.5C14.5 28.5 9 26.8 9 24.5Z" fill="#FAF7F0"/>
-            <path d="M13 21.5L15 11.5C15.5 9.5 18 8.5 20.5 9C23 9.5 25.5 11 26 13L27.5 21.5" fill="#FAF7F0"/>
-            <path d="M13.5 19.5C17 20.8 23.5 20.8 27 19.5" stroke="#B88B2E" stroke-width="2.2" stroke-linecap="round"/>
-            <path d="M6.5 24.2C11.5 25.8 28.5 25.8 33.5 23.5" stroke="#B88B2E" stroke-width="2" stroke-linecap="round"/>
+          <!-- Wise Guy silhouette: tilted fedora, shadowed profile/face, and crisp collar -->
+          <svg viewBox="0 0 44 44" class="w-8 h-8" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <!-- Tilted Fedora Brim & Crown -->
+            <path d="M6.5 19.5C12.5 16.5 28 14.5 37.5 16.5C38.5 16.8 38.2 18.2 37 18.5C29 20.2 14.5 22 7.5 21.2C6.2 21 5.6 20 6.5 19.5Z" fill="#FAF7F0"/>
+            <path d="M13.5 18.2L15.8 9.8C16.2 8.2 17.8 7.5 19.5 7.9L22.2 8.6L25.5 7.5C27 7 28.6 7.9 29.1 9.5L31.4 16.4" fill="#FAF7F0"/>
+            <!-- Gold Hatband -->
+            <path d="M14.2 16.2C19 14.8 25.8 14.1 30.8 14.6" stroke="#B88B2E" stroke-width="2.4" stroke-linecap="round"/>
+            <!-- Shadowed Face Silhouette -->
+            <path d="M15.5 21C15.5 26 17.5 30.5 21.8 32C25.5 33.2 28.8 31.2 30.2 27.5C31 25.2 31.2 22.8 30.8 20.2" fill="#FAF7F0" fill-opacity="0.95"/>
+            <!-- Subtle jaw/chin contour in dark espresso for the classic noir shadow -->
+            <path d="M17.2 21.8C18.5 21.2 22 20.8 25.2 20.8C22 23.2 18.8 25.2 17.4 27.8C16.5 26 16.3 23.8 17.2 21.8Z" fill="#231E1A" fill-opacity="0.45"/>
+            <!-- Shoulders & Sharp Gold Collar Accent -->
+            <path d="M9.5 38.5C11 34.2 15.5 32.2 22 32.2C28.5 32.2 33 34.2 34.5 38.5" stroke="#FAF7F0" stroke-width="2.6" stroke-linecap="round"/>
+            <path d="M18.2 32.5L22 36.8L25.8 32.5" stroke="#B88B2E" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
           </svg>
         </span>
         <span class="font-display font-bold text-lg sm:text-xl tracking-tight text-espresso whitespace-nowrap">Wise Guide <span class="text-gold">AI</span></span>
@@ -316,11 +324,20 @@
       ctx.fillStyle = '#231E1A';
       ctx.fillRect(0, 0, 180, 180);
       ctx.fillStyle = '#FAF7F0';
-      ctx.beginPath(); ctx.ellipse(90, 112, 48, 16, 0, 0, Math.PI * 2); ctx.fill();
-      ctx.beginPath(); ctx.moveTo(58, 102); ctx.lineTo(66, 54); ctx.quadraticCurveTo(90, 42, 114, 54); ctx.lineTo(122, 102); ctx.closePath(); ctx.fill();
-      ctx.strokeStyle = '#B88B2E'; ctx.lineWidth = 9; ctx.lineCap = 'round';
-      ctx.beginPath(); ctx.moveTo(60, 92); ctx.quadraticCurveTo(90, 100, 120, 92); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(34, 110); ctx.quadraticCurveTo(90, 122, 146, 108); ctx.stroke();
+      // Fedora brim & crown
+      ctx.beginPath(); ctx.ellipse(90, 74, 56, 14, -0.1, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(58, 70); ctx.lineTo(68, 34); ctx.quadraticCurveTo(90, 26, 112, 34); ctx.lineTo(122, 70); ctx.closePath(); ctx.fill();
+      // Gold hatband
+      ctx.strokeStyle = '#B88B2E'; ctx.lineWidth = 8; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(61, 61); ctx.quadraticCurveTo(90, 54, 119, 61); ctx.stroke();
+      // Face silhouette
+      ctx.fillStyle = '#FAF7F0';
+      ctx.beginPath(); ctx.arc(90, 104, 24, 0, Math.PI); ctx.fill();
+      // Collar/shoulders
+      ctx.strokeStyle = '#FAF7F0'; ctx.lineWidth = 8;
+      ctx.beginPath(); ctx.moveTo(46, 148); ctx.quadraticCurveTo(90, 124, 134, 148); ctx.stroke();
+      ctx.strokeStyle = '#B88B2E'; ctx.lineWidth = 6;
+      ctx.beginPath(); ctx.moveTo(74, 134); ctx.lineTo(90, 152); ctx.lineTo(106, 134); ctx.stroke();
       const iconUrl = c.toDataURL('image/png');
       const link = document.createElement('link');
       link.rel = 'apple-touch-icon'; link.href = iconUrl;
@@ -558,19 +575,19 @@
 
       if (itemLabel === 'Something else?') {
         document.getElementById('prompt-helper').textContent = 'Just tell me in your own words what you need—no special wording required.';
-        input.placeholder = cat.wildcardPlaceholder;
+        input.placeholder = 'Type here or press the Speak button below — ' + cat.wildcardPlaceholder.toLowerCase();
       } else if (state.taskType === 'reminder') {
         document.getElementById('prompt-helper').textContent = 'Enter what you want to be reminded about and pick a date and time.';
-        input.placeholder = 'e.g., Pay council tax bill, ring the dentist, MOT due...';
+        input.placeholder = 'Type here or press Speak (e.g. Pay council tax bill, ring the dentist)...';
       } else if (state.taskType === 'image') {
         document.getElementById('prompt-helper').textContent = 'Describe what you would like to see in the picture.';
-        input.placeholder = 'e.g., A sunny cottage garden with a bench and wildflowers...';
+        input.placeholder = 'Type here or press Speak (e.g. A sunny cottage garden with wildflowers)...';
       } else if (state.taskType === 'song') {
         document.getElementById('prompt-helper').textContent = 'Tell me who the song is for and a few fun details to include.';
-        input.placeholder = 'e.g., A 60th birthday song for my brother who loves golf and dogs...';
+        input.placeholder = 'Type here or press Speak (e.g. A 60th birthday song for my brother)...';
       } else {
         document.getElementById('prompt-helper').textContent = 'Share a few details below and I will sort it out for you.';
-        input.placeholder = 'Type or speak what you need help with...';
+        input.placeholder = 'Type here or press the Speak button below to give me your request...';
       }
 
       document.getElementById('reminder-fields').classList.toggle('hidden', state.taskType !== 'reminder');
@@ -768,9 +785,13 @@ User request: ${userText}` }];
           replyText = 'Could not reach Gemini. Please check your internet connection or API key in Save to Phone.';
         }
       } else {
-        replyText = `Here is a helpful starting point for "${userText}" (${state.selectedChip}):
+        replyText = `Wise Guide AI is ready to answer "${userText}" — you just need to plug in a free Gemini API key on this phone first.
 
-To turn on live AI answers on your own hosted link, tap "Save to Phone" in the top corner and paste a free Gemini API key from Google AI Studio once per device.`;
+1. Go to aistudio.google.com/apikey and tap "Create API key" (free, takes 30 seconds).
+2. Copy the key (starts with AIza...).
+3. Come back here, tap "Save to Phone" at the top right, paste it in, and tap Save.
+
+Once saved, you'll get full live answers right here inside the app.`;
       }
 
       state.conversation.push({ role: 'user', text: userText });
